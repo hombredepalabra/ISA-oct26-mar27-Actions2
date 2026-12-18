@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cristian | Despliegue en AWS</title>
 <style>
-  :root{--bg:#0b1020;--text:#e8ecf8;--muted:#8d97b8;--accent:#ff9900}
+  :root{--bg:#0b1020;--card:#141b34;--text:#e8ecf8;--muted:#8d97b8;--accent:#ff9900}
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;overflow-x:hidden}
   body::before{content:"";position:fixed;inset:0;z-index:-1;
@@ -17,12 +17,25 @@
   nav ul{display:flex;gap:28px;list-style:none}
   nav a{color:var(--muted);text-decoration:none;font-size:.95rem;transition:.2s}
   nav a:hover{color:var(--accent)}
-  .hero{min-height:85vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 8%}
+  .hero{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 8%}
   .tag{padding:6px 16px;border:1px solid rgba(255,153,0,.5);color:var(--accent);border-radius:30px;font-size:.85rem;margin-bottom:24px;animation:fade 1s ease both}
   .tag i{display:inline-block;width:8px;height:8px;background:#2ecc71;border-radius:50%;margin-right:8px;animation:pulse 1.5s infinite}
   h1{font-size:clamp(2.4rem,7vw,4.6rem);line-height:1.1;font-weight:800;animation:fade 1s .15s ease both}
   h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),#ff5e62);-webkit-background-clip:text;background-clip:text;color:transparent}
   .hero p{max-width:620px;color:var(--muted);font-size:1.15rem;margin-top:22px;animation:fade 1s .3s ease both}
+
+  .info{padding:40px 8% 80px;max-width:1200px;margin:auto}
+  .info h2{text-align:center;font-size:1.9rem;margin-bottom:8px}
+  .info .sub{text-align:center;color:var(--muted);margin-bottom:36px;font-size:.95rem}
+  .group{margin-bottom:34px}
+  .group h3{color:var(--accent);font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .item{background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:18px 20px;transition:.25s}
+  .item:hover{transform:translateY(-4px);border-color:rgba(255,153,0,.45)}
+  .item small{display:block;color:var(--muted);font-size:.78rem;margin-bottom:4px}
+  .item b{font-family:Consolas,Menlo,monospace;font-size:1rem;word-break:break-all;font-weight:600}
+  .error{text-align:center;color:#ff8a8a;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.3);padding:18px;border-radius:12px}
+
   @keyframes fade{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
   @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(46,204,113,.6)}50%{box-shadow:0 0 0 8px rgba(46,204,113,0)}}
 </style>
@@ -33,6 +46,7 @@
   <div class="logo">Cristian<span>.cloud</span></div>
   <ul>
     <li><a href="#">Inicio</a></li>
+    <li><a href="#instancia">Instancia</a></li>
   </ul>
 </nav>
 
@@ -41,6 +55,63 @@
   <h1>Mi sitio desplegado en <em>AWS</em></h1>
   <p>Página web servida con Apache sobre una instancia EC2 de Ubuntu y actualizada automáticamente con GitHub Actions.</p>
 </header>
+
+<section class="info" id="instancia">
+  <h2>Información de la instancia</h2>
+  <p class="sub" id="actualizado">Cargando datos...</p>
+  <div id="contenido"></div>
+</section>
+
+<script>
+const grupos = [
+  { titulo: "Identidad", campos: [
+    ["Instance ID", "instance_id"],
+    ["Tipo de instancia", "instance_type"],
+    ["Hostname", "hostname"],
+    ["AMI ID", "ami_id"]
+  ]},
+  { titulo: "Ubicación", campos: [
+    ["Región", "region"],
+    ["Zona de disponibilidad", "zone"]
+  ]},
+  { titulo: "Red", campos: [
+    ["IP pública", "public_ip"],
+    ["DNS público", "public_dns"],
+    ["IP privada", "private_ip"],
+    ["MAC", "mac"],
+    ["Security Groups", "security_groups"]
+  ]},
+  { titulo: "Sistema", campos: [
+    ["Sistema operativo", "os"],
+    ["Kernel", "kernel"],
+    ["CPUs", "cpus"],
+    ["Memoria", "memory"],
+    ["Disco (/)", "disk"],
+    ["Uptime", "uptime"]
+  ]}
+];
+
+fetch("/cgi-bin/info.sh")
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(d => {
+    const cont = document.getElementById("contenido");
+    cont.innerHTML = grupos.map(g => `
+      <div class="group">
+        <h3>${g.titulo}</h3>
+        <div class="grid">
+          ${g.campos.map(([etq, key]) => `
+            <div class="item"><small>${etq}</small><b>${d[key] || "—"}</b></div>`).join("")}
+        </div>
+      </div>`).join("");
+    document.getElementById("actualizado").textContent =
+      "Datos leídos en vivo desde el servidor · " + new Date().toLocaleTimeString();
+  })
+  .catch(() => {
+    document.getElementById("actualizado").textContent = "";
+    document.getElementById("contenido").innerHTML =
+      '<div class="error">No se pudo leer la información de la instancia. Falta configurar el script en el servidor.</div>';
+  });
+</script>
 
 </body>
 </html>
