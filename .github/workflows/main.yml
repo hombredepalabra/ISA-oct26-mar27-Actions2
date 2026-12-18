@@ -15,7 +15,7 @@ jobs:
 
       - name: Desplegar al servidor en EC2
         uses: easingthemes/ssh-deploy@main
-        env:
+        with:
             SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
             REMOTE_HOST: ${{ secrets.HOST_DNS }}
             REMOTE_USER: ${{ secrets.USERNAME }}
